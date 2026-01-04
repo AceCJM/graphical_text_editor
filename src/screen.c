@@ -2,7 +2,12 @@
 #include <SFML/Graphics.h>
 
 
-sfVideoMode sf_videoMode = {800, 600, 32};
+const int width_val = 800;
+const int height_val = 800;
+const int* width = &width_val;
+const int* height = &height_val;
+
+sfVideoMode sf_videoMode = {width_val, height_val, 32};
 sfRenderWindow* sf_window;
 sfFont* sf_font;
 sfText* sf_text;

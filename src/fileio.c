@@ -70,12 +70,11 @@ int saveFile(const char* filePath, char* p_fileData) {
         return -1;
     }
     strcpy(new_str, str);
-    new_str[len] = *"\n";
-    new_str[len + 1] = *"\0";
-
+    new_str[len] = '\0'; // Remove the extra newline addition
+    if (new_str[len + 1] != '\n') new_str[len + 1] = '\n';
     // Write bytes to file
     size_t bytes_written = fwrite(new_str, sizeof(char), len+2, p_file); // get number of bytes written to the file
     fclose(p_file);
-    printf("Number of bytes written: %ld\n", bytes_written);
+    printf("\nNumber of bytes written: %ld\n", bytes_written);
     return 0;
 }

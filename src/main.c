@@ -11,6 +11,10 @@
 extern int *cx;
 extern int *cy;
 
+
+// Editor flags
+int confirmExit = 0;
+int fileSaved = 0; 
 int running = 1;
 
 int main(int argc, char *argv[]) {
@@ -113,18 +117,26 @@ int main(int argc, char *argv[]) {
                     break;
                 }
                 if (sfKeyboard_isKeyPressed(sfKeyS) && (sfKeyboard_isKeyPressed(sfKeyLControl) || sfKeyboard_isKeyPressed(sfKeyRControl))) {
-                    printf("Ctrl+S pressed! Saving...\n");
                     saveFile(fileName, b_textFileData);
+                    fileSaved = 1;
                 }
                 else if (sfKeyboard_isKeyPressed(sfKeyX) && (sfKeyboard_isKeyPressed(sfKeyLControl) || sfKeyboard_isKeyPressed(sfKeyRControl))) {
-                    printf("Ctrl+X pressed! Exiting...\n");
-                    running = 0;
+                    if (fileSaved) {
+                        running = 0;
+                    } else if (confirmExit == 0) {
+                        confirmExit = 1;
+                    } else if (confirmExit == 1) {
+                        running = 0;
+                    }
                 }
             }
         }
 
         // Constrain cursor after any input
         constrainCursor(b_textFileData);
+
+        // Check for editor messages
+        if (confirmExit) drawEditorMessage("Are you sure you want to exit? Any unsaved data will be discarded/\n");
 
         cursorIndex = getIndexFromCursor(b_textFileData, *cy, *cx);
         if (typedChar != 0) {
@@ -151,6 +163,11 @@ int main(int argc, char *argv[]) {
         typedChar = 0;
         eventHappened = 0;
 
+        // Reset confirmExit only if Ctrl+X is not being held
+        if (confirmExit > 0 && !sfKeyboard_isKeyPressed(sfKeyX)) {
+            confirmExit = 0;
+        }
+        if (fileSaved) fileSaved = 0;
     }
     
     // Clean up resources after the loop

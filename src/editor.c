@@ -4,6 +4,10 @@
 
 #include "screen.h"
 
+// extern values for screen dimensions
+extern int *height;
+extern int *width;
+
 // Cursor position variables
 int cx_val = 0;
 int cy_val = 0;
@@ -181,6 +185,14 @@ void drawCursor(char** b_textFileData) {
     sfVector2f cursorPos = {*cx * charWidth, *cy * lineSpace};
     sfText* sf_text = createText(cursorText);
     sfText_setPosition(sf_text, cursorPos);
+    drawText(sf_text);
+    sfText_destroy(sf_text);
+}
+
+void drawEditorMessage(char* message) {
+    sfVector2f messagePos = {0, *height-(int)lineSpace};
+    sfText* sf_text = createText(message);
+    sfText_setPosition(sf_text, messagePos);
     drawText(sf_text);
     sfText_destroy(sf_text);
 }
