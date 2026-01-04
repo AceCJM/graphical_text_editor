@@ -1,0 +1,145 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+
+#include <SFML/Graphics.h>
+
+#include "fileio.h"
+#include "screen.h"
+#include "editor.h"
+
+// Editor message flags
+int confirmExit = 0;
+int fileSaved = 0; 
+
+int running = 1;
+
+int main(int argc, char *argv[]) {
+
+    // CLI Args
+    if (argc < 2) {
+        printf("Usage: %s <filename>\n", argv[0]);
+        return 1;
+    }
+    
+    // Declarations for loading the text file
+    char fileName[strlen(argv[1]) + 1];
+    strcpy(fileName, argv[1]);
+    long fileSize;
+    char* b_fileData = loadFile(fileName);
+    fileSize = strlen(b_fileData);
+    if (b_fileData) {
+        printf("File size %ld bytes\n", fileSize);
+        printf("File contents:\n%.*s", (int)fileSize, b_fileData);
+    }
+    
+    // Initialize b_textFileData with loaded data
+    char *b_textFileData;
+    if (b_fileData) {
+        b_textFileData = malloc(fileSize + 1); // +1 of null terminator
+        if (b_textFileData) {
+            memcpy(b_textFileData, b_fileData, fileSize);
+            b_textFileData[fileSize] = '\0';
+        }
+        free(b_fileData);
+    } else {
+        b_textFileData = malloc(1);
+        b_textFileData[0] = '\0';
+    }
+    
+    // Initialize SFML
+    // char windowName[] = "Plain Text Editor";
+    sfRenderWindow* sf_window;
+    sfVideoMode mode = {800, 600, 32};
+    sf_window = initSFML("Plain Text Editor");
+    
+    sfEvent sf_event;
+    sfText* sf_text;
+
+    char typedChar;
+    int cursorIndex;
+
+    int cx_val = 0;
+    int cy_val = 0;
+    int* cx = &cx_val;
+    int* cy = &cy_val;
+
+    initEditor(cx, cy);
+
+    // Main loop for editor
+    while (running)
+    {   
+        // Check if cursor is in valid area
+        constrainCursor(b_textFileData);
+        // Poll window events
+        while (sfRenderWindow_pollEvent(sf_window, &sf_event)) {
+            if (sf_event.type == sfEvtClosed) {
+                running = 0;
+            }
+            else if (sf_event.type == sfEvtTextEntered) {
+                if (sf_event.text.unicode >= 32 && sf_event.text.unicode < 128) {
+                    typedChar = (char)sf_event.text.unicode;
+                }
+            }
+            else if (sf_event.type == sfEvtKeyPressed) { // Detect if key pressed is not unicode ie. \b, left, right, \n, ect.
+                switch (sf_event.key.code)
+                {
+                case sfKeyBackspace:
+                    typedChar = '\b';
+                    break;
+                case sfKeyReturn:
+                    typedChar = '\r';
+                    break;
+                case sfKeyDelete:
+                    typedChar = 127;
+                    break;
+                case sfKeyTab:
+                    typedChar = '\t';
+                    break;
+                case sfKeyRight:
+                    *cx++;
+                case sfKeyLeft:
+                    *cx--;
+                case sfKeyUp:
+                    *cy++;
+                case sfKeyDown:
+                    *cy--;
+                }
+            }
+        }
+
+        sfRenderWindow_clear(sf_window, sfBlack); // Clear display for frame creation
+        sf_text = createText(b_textFileData);  // Create text instance
+        drawText(sf_text);          // Draw Text to screen
+        sfText_destroy(sf_text);    // Clean up text after drawing
+
+        sfRenderWindow_display(sf_window); // Draw frame to screen
+
+        cursorIndex = getIndexFromCursor(b_textFileData, *cy, *cx);
+
+        if (typedChar != 0) {
+            if (typedChar == '\b') {
+                printf("Backspace\n");
+                alterCharBuffer(&b_textFileData, cursorIndex, &typedChar);
+            }
+            else if (typedChar == 127) {
+                printf("Delete\n");
+                alterCharBuffer(&b_textFileData, cursorIndex, &typedChar);
+            }
+            else {
+                printf("%c\n", typedChar);
+                char temp[2] = {typedChar, '\0'};
+                alterCharBuffer(&b_textFileData, cursorIndex, temp);
+            }
+        }
+
+        // Declare typedChar to null
+        typedChar = 0;
+
+    }
+    
+    // Clean up resources after the loop
+    clean();
+    printf("\rProgram Exited\n");
+    return EXIT_SUCCESS;
+}

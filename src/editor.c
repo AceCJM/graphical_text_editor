@@ -1,0 +1,110 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h> 
+
+// Cursor position variables
+int* cx;  // cursor column (x position)
+int* cy;  // cursor row (y position)
+
+// Function to initialize cursor position
+void initEditor(int* p_cx, int* p_cy) {
+    cx = p_cx;
+    cy = p_cy;
+}
+
+// Function to count lines in text
+int countLines(const char* text) {
+    if (!text || !*text) return 1;
+    int lines = 1;
+    for (const char* p = text; *p; p++) {
+        if (*p == '\n') lines++;
+    }
+    return lines;
+}
+
+// Function to get line length at specific row
+int getLineLength(const char* text, int row) {
+    if (!text) return 0;
+    
+    int currentRow = 0;
+    int lineStart = 0;
+    int i = 0;
+    
+    while (text[i] && currentRow <= row) {
+        if (text[i] == '\n' || text[i] == '\0') {
+            if (currentRow == row) {
+                return i - lineStart;
+            }
+            currentRow++;
+            lineStart = i + 1;
+        }
+        i++;
+    }
+    
+    // If we reach end and it's the target row
+    if (currentRow == row) {
+        return i - lineStart;
+    }
+    
+    return 0;
+}
+
+// Function to constrain cursor to text bounds
+void constrainCursor(const char* text) {
+    int totalLines = countLines(text);
+    
+    // Constrain row
+    if (*cy >= totalLines) *cy = totalLines - 1;
+    if (*cy < 0) *cy = 0;
+    
+    // Constrain column
+    int lineLen = getLineLength(text, *cy);
+    if (*cx >= lineLen) *cx = lineLen > 0 ? lineLen : 0;
+    if (*cx < 0) *cx = 0;
+}
+
+// Function to get index in text from cursor position
+int getIndexFromCursor(const char* text, int row, int col) {
+    if (!text) return 0;
+    int currentRow = 0;
+    int index = 0;
+    while (text[index] && currentRow < row) {
+        if (text[index] == '\n') {
+            currentRow++;
+        }
+        index++;
+    }
+    index += col;
+    return index;
+}
+
+// Function to modify the b_textFileData buffer
+void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
+    size_t len = strlen(*b_textFileData);
+    size_t newDataLen = strlen(newData);
+    if (*newData == '\b') { // Backspace detection
+        if (index > 0) {
+            memmove(&(*b_textFileData)[index - 1], &(*b_textFileData)[index], len - index + 1); // Move the data right of the index one character to the left
+            char* temp = realloc(*b_textFileData, strlen(*b_textFileData) + 1); 
+            if (temp) *b_textFileData = temp;
+        }
+        return;
+    }
+    else if (*newData == 127) { // Delete detection
+        if (index > 0) {
+            memmove(&(*b_textFileData)[index], &(*b_textFileData)[index + 1], len - index); // Move the data right of the index + 1 one character to the left
+            char* temp = realloc(*b_textFileData, strlen(*b_textFileData) + 1);
+            if (temp) *b_textFileData = temp;
+        }
+    }
+    else if (newDataLen > 0) {
+        char* temp = realloc(*b_textFileData, len + newDataLen + 2); // Re-Allocate the buffer to add a new character and a null terminator
+        if (temp) {
+            *b_textFileData = temp;
+            memmove(&(*b_textFileData)[index + newDataLen], &(*b_textFileData)[index], len - index + 1);
+            memcpy(&(*b_textFileData)[index], newData, newDataLen);
+            *cx++;
+            if (*newData == '\r') *cy = getLineLength(*b_textFileData, *cy);
+        }
+    }
+}
