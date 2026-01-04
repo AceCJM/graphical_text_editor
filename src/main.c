@@ -112,43 +112,45 @@ int main(int argc, char *argv[]) {
                     constrainCursor(b_textFileData);
                     break;
                 }
+                if (sfKeyboard_isKeyPressed(sfKeyS) && (sfKeyboard_isKeyPressed(sfKeyLControl) || sfKeyboard_isKeyPressed(sfKeyRControl))) {
+                    printf("Ctrl+S pressed! Saving...\n");
+                    saveFile(fileName, b_textFileData);
+                }
+                else if (sfKeyboard_isKeyPressed(sfKeyX) && (sfKeyboard_isKeyPressed(sfKeyLControl) || sfKeyboard_isKeyPressed(sfKeyRControl))) {
+                    printf("Ctrl+X pressed! Exiting...\n");
+                    running = 0;
+                }
             }
         }
 
         // Constrain cursor after any input
         constrainCursor(b_textFileData);
 
-        sfRenderWindow_clear(sf_window, sfBlack); // Clear display for frame creation
-        
-        drawTextFile(&b_textFileData);
-        
-        sfRenderWindow_display(sf_window); // Draw frame to screen
-        
         cursorIndex = getIndexFromCursor(b_textFileData, *cy, *cx);
         if (typedChar != 0) {
             if (typedChar == '\b') {
-                printf("Backspace\n");
                 alterCharBuffer(&b_textFileData, cursorIndex, "\b");
             }
             else if (typedChar == 127) {
-                printf("Delete\n");
                 alterCharBuffer(&b_textFileData, cursorIndex, "\x7f");
             }
             else {
-                printf("%c\n", typedChar);
                 char temp[2] = {typedChar, '\0'};
                 alterCharBuffer(&b_textFileData, cursorIndex, temp);
             }
         }
-        if (eventHappened) {
-            printf("cx: %d, cy: %d\n", *cx, *cy);
-            printf("%d\n", cursorIndex);
-        }
-        
+
+        sfRenderWindow_clear(sf_window, sfBlack); // Clear display for frame creation
+
+        drawTextFile(&b_textFileData);
+        drawCursor(&b_textFileData);
+
+        sfRenderWindow_display(sf_window); // Draw frame to screen
+
         // Declare typedChar to null
         typedChar = 0;
         eventHappened = 0;
-        
+
     }
     
     // Clean up resources after the loop

@@ -10,6 +10,10 @@ int cy_val = 0;
 int* cx = &cx_val;  // cursor column (x position)
 int* cy = &cy_val;  // cursor row (y position)
 
+// Line spacing
+const float charWidth = 25.0f; // Fixed width for each character
+const float lineSpace = 45.0f; // Fixed height for each line
+
 // Function to count lines in text
 int countLines(const char* text) {
     if (!text || !*text) return 1;
@@ -96,19 +100,20 @@ void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
 
     if (newData[0] == '\b') { // Backspace detection
         if (index > 0) {
+            (*cx)--; // Move cursor left
+            if (*cx < 0) {
+                (*cy)--;
+                *cx = getLineLength(*b_textFileData, *cy);
+            }
             char* temp = realloc(*b_textFileData, len); // shrink by 1
             if (temp) {
                 *b_textFileData = temp;
                 memmove(&(*b_textFileData)[index - 1], &(*b_textFileData)[index], len - index + 1); // +1 to include null terminator
-                (*cx)--; // Move cursor left
-                if (*cx < 0) {
-                    (*cy)--;
-                    *cx = getLineLength(*b_textFileData, *cy);
-                }
             }
         }
         constrainCursor(*b_textFileData);
         return;
+
     } else if (newData[0] == 127) { // Delete detection
         if (index < (int)len) {
             char* temp = realloc(*b_textFileData, len); // shrink by 1
@@ -119,7 +124,7 @@ void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
         }
         constrainCursor(*b_textFileData);
         return;
-    } else if (*newData == '\n') { // Handle newline character
+    } else if (newData[0] == '\n') { // Handle newline character
         char* temp = realloc(*b_textFileData, len + 2); // Grow buffer for \n and null terminator (\0)
         if (temp) {
             *b_textFileData = temp;
@@ -145,37 +150,37 @@ void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
 
 void drawTextFile(char** b_textFileData) {
     const char* text = *b_textFileData;
+    int rowIndex = 0;
+    int colIndex = 0;
+
     if (!text) return;
-    
+
     const char* lineStart = text;
     while (*text) {
-        if (*text == '\n') {
+        if (*text == '\n' || *(text + 1) == '\0') {
             // Draw the line from lineStart to text
-            size_t lineLen = text - lineStart;
-            char* line = (char*)malloc(lineLen + 1);
-            if (line) {
-                memcpy(line, lineStart, lineLen);
-                line[lineLen] = '\0';
-                sfText* sf_text = createText(line);
+            size_t lineLen = (*text == '\n') ? (text - lineStart) : (text - lineStart + 1);
+            for (size_t i = 0; i < lineLen; i++) {
+                char character[2] = {lineStart[i], '\0'}; // Null-terminated character
+                sfText* sf_text = createText(character);
+                sfVector2f charPos = {i * charWidth, rowIndex * lineSpace};
+                sfText_setPosition(sf_text, charPos);
                 drawText(sf_text);
                 sfText_destroy(sf_text);
-                free(line);
             }
+            rowIndex++;
+            colIndex = 0;
             lineStart = text + 1;
         }
         text++;
     }
-    // Draw the last line if no trailing newline
-    if (lineStart < text) {
-        size_t lineLen = text - lineStart;
-        char* line = (char*)malloc(lineLen + 1);
-        if (line) {
-            memcpy(line, lineStart, lineLen);
-            line[lineLen] = '\0';
-            sfText* sf_text = createText(line);
-            drawText(sf_text);
-            sfText_destroy(sf_text);
-            free(line);
-        }
-    }
+}
+
+void drawCursor(char** b_textFileData) {
+    char cursorText[] = "_";
+    sfVector2f cursorPos = {*cx * charWidth, *cy * lineSpace};
+    sfText* sf_text = createText(cursorText);
+    sfText_setPosition(sf_text, cursorPos);
+    drawText(sf_text);
+    sfText_destroy(sf_text);
 }

@@ -63,14 +63,15 @@ int saveFile(const char* filePath, char* p_fileData) {
     
     // null terminator to end of file
     size_t len = strlen(str);
-    char* new_str = (char*)malloc(len+1);
+    char* new_str = (char*)malloc(len+2);
     if (!new_str) {
         fclose(p_file);
         perror("Error saving file");
         return -1;
     }
     strcpy(new_str, str);
-    new_str[len] = *"\0";
+    new_str[len] = *"\n";
+    new_str[len + 1] = *"\0";
 
     // Write bytes to file
     size_t bytes_written = fwrite(new_str, sizeof(char), len+2, p_file); // get number of bytes written to the file

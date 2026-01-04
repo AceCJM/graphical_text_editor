@@ -7,7 +7,7 @@ sfRenderWindow* sf_window;
 sfFont* sf_font;
 sfText* sf_text;
 char* windowName;
-char fontFilePath[] = "arial.ttf";
+char fontFilePath[] = "meslolgsnf.ttf";
 
 sfRenderWindow* initSFML(char passedWindowName[]) {
     windowName = passedWindowName;
