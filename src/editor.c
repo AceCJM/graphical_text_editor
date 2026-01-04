@@ -2,6 +2,8 @@
 #include <stdlib.h>
 #include <string.h> 
 
+#include "screen.h"
+
 // Cursor position variables
 int* cx;  // cursor column (x position)
 int* cy;  // cursor row (y position)
@@ -108,9 +110,46 @@ void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
             *b_textFileData = temp;
             memmove(&(*b_textFileData)[index + newDataLen], &(*b_textFileData)[index], len - index + 1); // +1 for null terminator
             memcpy(&(*b_textFileData)[index], newData, newDataLen);
-            // *cx++;
+            *cx++;
             if (*newData == '\r') *cx = getLineLength(*b_textFileData, *cy); // move cursor to a new line
         }
         return;
+    }
+}
+
+void drawTextFile(char** b_textFileData) {
+    const char* text = *b_textFileData;
+    if (!text) return;
+    
+    const char* lineStart = text;
+    while (*text) {
+        if (*text == '\n') {
+            // Draw the line from lineStart to text
+            size_t lineLen = text - lineStart;
+            char* line = (char*)malloc(lineLen + 1);
+            if (line) {
+                memcpy(line, lineStart, lineLen);
+                line[lineLen] = '\0';
+                sfText* sf_text = createText(line);
+                drawText(sf_text);
+                sfText_destroy(sf_text);
+                free(line);
+            }
+            lineStart = text + 1;
+        }
+        text++;
+    }
+    // Draw the last line if no trailing newline
+    if (lineStart < text) {
+        size_t lineLen = text - lineStart;
+        char* line = (char*)malloc(lineLen + 1);
+        if (line) {
+            memcpy(line, lineStart, lineLen);
+            line[lineLen] = '\0';
+            sfText* sf_text = createText(line);
+            drawText(sf_text);
+            sfText_destroy(sf_text);
+            free(line);
+        }
     }
 }

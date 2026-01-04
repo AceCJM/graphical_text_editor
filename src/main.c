@@ -75,17 +75,20 @@ int main(int argc, char *argv[]) {
     // Main loop for editor
     while (running)
     {   
+        int eventHappened = 0;
         // Poll window events
         while (sfRenderWindow_pollEvent(sf_window, &sf_event)) {
             if (sf_event.type == sfEvtClosed) {
                 running = 0;
             }
             else if (sf_event.type == sfEvtTextEntered) {
+                eventHappened = 1;
                 if (sf_event.text.unicode >= 32 && sf_event.text.unicode < 128) {
                     typedChar = (char)sf_event.text.unicode;
                 }
             }
             else if (sf_event.type == sfEvtKeyPressed) { // Detect if key pressed is not unicode ie. \b, left, right, \n, ect.
+                eventHappened = 1;
                 switch (sf_event.key.code)
                 {
                 case sfKeyBackspace:
@@ -102,20 +105,30 @@ int main(int argc, char *argv[]) {
                     break;
                 case sfKeyRight:
                     *cx++;
+                    break;
                 case sfKeyLeft:
                     *cx--;
+                    break;
                 case sfKeyUp:
                     *cy++;
+                    break;
                 case sfKeyDown:
                     *cy--;
+                    break;
                 }
             }
         }
 
+        // Constrain cursor after any input
+        constrainCursor(b_textFileData);
+
+        if (eventHappened) {
+            printf("cx: %d, cy: %d\n", *cx, *cy);
+        }
+
         sfRenderWindow_clear(sf_window, sfBlack); // Clear display for frame creation
-        sf_text = createText(b_textFileData);  // Create text instance
-        drawText(sf_text);          // Draw Text to screen
-        sfText_destroy(sf_text);    // Clean up text after drawing
+
+        drawTextFile(&b_textFileData);
 
         sfRenderWindow_display(sf_window); // Draw frame to screen
 
@@ -141,6 +154,7 @@ int main(int argc, char *argv[]) {
 
         // Declare typedChar to null
         typedChar = 0;
+        eventHappened = 0;
 
     }
     
