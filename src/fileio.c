@@ -24,7 +24,7 @@ char* loadFile(const char* filePath) {
         return NULL;
     }
 
-    char* b_file = (char*)malloc(fileSize); // Creates buffer for file contents of fileSize + a null terminator
+    char* b_file = (char*)malloc(fileSize + 1); // Creates buffer for file contents of fileSize + a null terminator
 
     // Check if buffer was allocated
     if (!b_file) {
@@ -42,6 +42,8 @@ char* loadFile(const char* filePath) {
         fclose(p_file);
         return NULL;
     }
+
+    b_file[fileSize] = '\0'; // Null terminate the buffer
 
     fclose(p_file); // Close file if all was successful
 

@@ -52,6 +52,12 @@ int main(int argc, char *argv[]) {
     sfRenderWindow* sf_window;
     sfVideoMode mode = {800, 600, 32};
     sf_window = initSFML("Plain Text Editor");
+
+    // Check if SFML initialized correctly
+    if (!sf_window) {
+        printf("Failed to initialize SFML window or font\n");
+        return 1;
+    }
     
     sfEvent sf_event;
     sfText* sf_text;
@@ -69,8 +75,6 @@ int main(int argc, char *argv[]) {
     // Main loop for editor
     while (running)
     {   
-        // Check if cursor is in valid area
-        constrainCursor(b_textFileData);
         // Poll window events
         while (sfRenderWindow_pollEvent(sf_window, &sf_event)) {
             if (sf_event.type == sfEvtClosed) {
@@ -120,17 +124,19 @@ int main(int argc, char *argv[]) {
         if (typedChar != 0) {
             if (typedChar == '\b') {
                 printf("Backspace\n");
-                alterCharBuffer(&b_textFileData, cursorIndex, &typedChar);
+                alterCharBuffer(&b_textFileData, cursorIndex, "\b");
             }
             else if (typedChar == 127) {
                 printf("Delete\n");
-                alterCharBuffer(&b_textFileData, cursorIndex, &typedChar);
+                alterCharBuffer(&b_textFileData, cursorIndex, "\x7f");
             }
             else {
                 printf("%c\n", typedChar);
                 char temp[2] = {typedChar, '\0'};
                 alterCharBuffer(&b_textFileData, cursorIndex, temp);
             }
+            // Constrain cursor after editing
+            constrainCursor(b_textFileData);
         }
 
         // Declare typedChar to null

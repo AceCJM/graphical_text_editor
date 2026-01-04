@@ -81,30 +81,36 @@ int getIndexFromCursor(const char* text, int row, int col) {
 // Function to modify the b_textFileData buffer
 void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
     size_t len = strlen(*b_textFileData);
+    if (index < 0) return;  // Safety check
+    if (index > (int)len) index = len;  // Clamp index to buffer length
     size_t newDataLen = strlen(newData);
-    if (*newData == '\b') { // Backspace detection
+
+    if (newData[0] == '\b') { // Backspace detection
         if (index > 0) {
-            memmove(&(*b_textFileData)[index - 1], &(*b_textFileData)[index], len - index + 1); // Move the data right of the index one character to the left
-            char* temp = realloc(*b_textFileData, strlen(*b_textFileData) + 1); 
+            memmove(&(*b_textFileData)[index - 1], &(*b_textFileData)[index], len - index + 2); // +2 to include null terminator
+            char* temp = realloc(*b_textFileData, len); // shrink by 1
+            if (temp) *b_textFileData = temp;
+            *cx--;
+        }
+        return;
+    }
+    else if (newData[0] == 127) { // Delete detection
+        if (index < (int)len) {
+            memmove(&(*b_textFileData)[index], &(*b_textFileData)[index + 1], len - index); // includes null terminator
+            char* temp = realloc(*b_textFileData, len); // shrink by 1
             if (temp) *b_textFileData = temp;
         }
         return;
     }
-    else if (*newData == 127) { // Delete detection
-        if (index > 0) {
-            memmove(&(*b_textFileData)[index], &(*b_textFileData)[index + 1], len - index); // Move the data right of the index + 1 one character to the left
-            char* temp = realloc(*b_textFileData, strlen(*b_textFileData) + 1);
-            if (temp) *b_textFileData = temp;
-        }
-    }
     else if (newDataLen > 0) {
-        char* temp = realloc(*b_textFileData, len + newDataLen + 2); // Re-Allocate the buffer to add a new character and a null terminator
+        char* temp = realloc(*b_textFileData, len + newDataLen + 1); // grow for new data + null
         if (temp) {
             *b_textFileData = temp;
-            memmove(&(*b_textFileData)[index + newDataLen], &(*b_textFileData)[index], len - index + 1);
+            memmove(&(*b_textFileData)[index + newDataLen], &(*b_textFileData)[index], len - index + 1); // +1 for null terminator
             memcpy(&(*b_textFileData)[index], newData, newDataLen);
-            *cx++;
-            if (*newData == '\r') *cy = getLineLength(*b_textFileData, *cy);
+            // *cx++;
+            if (*newData == '\r') *cx = getLineLength(*b_textFileData, *cy); // move cursor to a new line
         }
+        return;
     }
 }
