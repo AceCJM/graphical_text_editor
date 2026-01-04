@@ -5,14 +5,10 @@
 #include "screen.h"
 
 // Cursor position variables
-int* cx;  // cursor column (x position)
-int* cy;  // cursor row (y position)
-
-// Function to initialize cursor position
-void initEditor(int* p_cx, int* p_cy) {
-    cx = p_cx;
-    cy = p_cy;
-}
+int cx_val = 0;
+int cy_val = 0;
+int* cx = &cx_val;  // cursor column (x position)
+int* cy = &cy_val;  // cursor row (y position)
 
 // Function to count lines in text
 int countLines(const char* text) {
@@ -53,15 +49,21 @@ int getLineLength(const char* text, int row) {
 
 // Function to constrain cursor to text bounds
 void constrainCursor(const char* text) {
+    if (!text) {
+        *cx = 0;
+        *cy = 0;
+        return;
+    }
+
     int totalLines = countLines(text);
-    
+
     // Constrain row
     if (*cy >= totalLines) *cy = totalLines - 1;
     if (*cy < 0) *cy = 0;
-    
+
     // Constrain column
     int lineLen = getLineLength(text, *cy);
-    if (*cx >= lineLen) *cx = lineLen > 0 ? lineLen : 0;
+    if (*cx >= lineLen) *cx = lineLen;
     if (*cx < 0) *cx = 0;
 }
 
@@ -80,39 +82,63 @@ int getIndexFromCursor(const char* text, int row, int col) {
     return index;
 }
 
-// Function to modify the b_textFileData buffer
 void alterCharBuffer(char** b_textFileData, int index, char newData[]) {
     size_t len = strlen(*b_textFileData);
-    if (index < 0) return;  // Safety check
-    if (index > (int)len) index = len;  // Clamp index to buffer length
+
+    if (index < 0) {
+        return;  // Safety check
+    }
+    if (index > (int)len) {
+        index = len;  // Clamp index to buffer length
+    }
+
     size_t newDataLen = strlen(newData);
 
     if (newData[0] == '\b') { // Backspace detection
         if (index > 0) {
-            memmove(&(*b_textFileData)[index - 1], &(*b_textFileData)[index], len - index + 2); // +2 to include null terminator
             char* temp = realloc(*b_textFileData, len); // shrink by 1
-            if (temp) *b_textFileData = temp;
-            *cx--;
+            if (temp) {
+                *b_textFileData = temp;
+                memmove(&(*b_textFileData)[index - 1], &(*b_textFileData)[index], len - index + 1); // +1 to include null terminator
+                (*cx)--; // Move cursor left
+                if (*cx < 0) {
+                    (*cy)--;
+                    *cx = getLineLength(*b_textFileData, *cy);
+                }
+            }
         }
+        constrainCursor(*b_textFileData);
         return;
-    }
-    else if (newData[0] == 127) { // Delete detection
+    } else if (newData[0] == 127) { // Delete detection
         if (index < (int)len) {
-            memmove(&(*b_textFileData)[index], &(*b_textFileData)[index + 1], len - index); // includes null terminator
             char* temp = realloc(*b_textFileData, len); // shrink by 1
-            if (temp) *b_textFileData = temp;
+            if (temp) {
+                *b_textFileData = temp;
+                memmove(&(*b_textFileData)[index], &(*b_textFileData)[index + 1], len - index); // includes null terminator
+            }
         }
+        constrainCursor(*b_textFileData);
         return;
-    }
-    else if (newDataLen > 0) {
+    } else if (*newData == '\n') { // Handle newline character
+        char* temp = realloc(*b_textFileData, len + 2); // Grow buffer for \n and null terminator (\0)
+        if (temp) {
+            *b_textFileData = temp;
+            memmove(&(*b_textFileData)[index + 1], &(*b_textFileData)[index], len - index + 1); // Shift data to the right
+            (*b_textFileData)[index] = '\n';
+            (*cx) = 0; // Reset column to 0
+            (*cy)++;   // Move to the next line
+        }
+        constrainCursor(*b_textFileData);
+        return;
+    } else if (newDataLen > 0) {
         char* temp = realloc(*b_textFileData, len + newDataLen + 1); // grow for new data + null
         if (temp) {
             *b_textFileData = temp;
             memmove(&(*b_textFileData)[index + newDataLen], &(*b_textFileData)[index], len - index + 1); // +1 for null terminator
             memcpy(&(*b_textFileData)[index], newData, newDataLen);
-            *cx++;
-            if (*newData == '\r') *cx = getLineLength(*b_textFileData, *cy); // move cursor to a new line
+            (*cx) += newDataLen; // Move cursor right
         }
+        constrainCursor(*b_textFileData);
         return;
     }
 }

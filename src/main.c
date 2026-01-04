@@ -8,9 +8,8 @@
 #include "screen.h"
 #include "editor.h"
 
-// Editor message flags
-int confirmExit = 0;
-int fileSaved = 0; 
+extern int *cx;
+extern int *cy;
 
 int running = 1;
 
@@ -65,13 +64,6 @@ int main(int argc, char *argv[]) {
     char typedChar;
     int cursorIndex;
 
-    int cx_val = 0;
-    int cy_val = 0;
-    int* cx = &cx_val;
-    int* cy = &cy_val;
-
-    initEditor(cx, cy);
-
     // Main loop for editor
     while (running)
     {   
@@ -95,7 +87,7 @@ int main(int argc, char *argv[]) {
                     typedChar = '\b';
                     break;
                 case sfKeyReturn:
-                    typedChar = '\r';
+                    typedChar = '\n';
                     break;
                 case sfKeyDelete:
                     typedChar = 127;
@@ -104,16 +96,20 @@ int main(int argc, char *argv[]) {
                     typedChar = '\t';
                     break;
                 case sfKeyRight:
-                    *cx++;
+                    (*cx)++;
+                    constrainCursor(b_textFileData);
                     break;
                 case sfKeyLeft:
-                    *cx--;
+                    (*cx)--;
+                    constrainCursor(b_textFileData);
                     break;
                 case sfKeyUp:
-                    *cy++;
+                    (*cy)--; // Move up decreases row
+                    constrainCursor(b_textFileData);
                     break;
                 case sfKeyDown:
-                    *cy--;
+                    (*cy)++; // Move down increases row
+                    constrainCursor(b_textFileData);
                     break;
                 }
             }
@@ -122,18 +118,13 @@ int main(int argc, char *argv[]) {
         // Constrain cursor after any input
         constrainCursor(b_textFileData);
 
-        if (eventHappened) {
-            printf("cx: %d, cy: %d\n", *cx, *cy);
-        }
-
         sfRenderWindow_clear(sf_window, sfBlack); // Clear display for frame creation
-
+        
         drawTextFile(&b_textFileData);
-
+        
         sfRenderWindow_display(sf_window); // Draw frame to screen
-
+        
         cursorIndex = getIndexFromCursor(b_textFileData, *cy, *cx);
-
         if (typedChar != 0) {
             if (typedChar == '\b') {
                 printf("Backspace\n");
@@ -148,14 +139,16 @@ int main(int argc, char *argv[]) {
                 char temp[2] = {typedChar, '\0'};
                 alterCharBuffer(&b_textFileData, cursorIndex, temp);
             }
-            // Constrain cursor after editing
-            constrainCursor(b_textFileData);
         }
-
+        if (eventHappened) {
+            printf("cx: %d, cy: %d\n", *cx, *cy);
+            printf("%d\n", cursorIndex);
+        }
+        
         // Declare typedChar to null
         typedChar = 0;
         eventHappened = 0;
-
+        
     }
     
     // Clean up resources after the loop
